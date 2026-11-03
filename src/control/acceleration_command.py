@@ -34,6 +34,8 @@ def impedance_control(x, xdot, path_obj, impedance_control_params: ImpedanceCont
 
     e = (x_des - x).reshape(-1, 1)  # (2,1)
     edot = (x_des_dot - xdot).reshape(-1, 1)  # (2,1) - changed to use x_des_dot
-    a_cmd = impedance_control_params.Kp @ e + impedance_control_params.Kd @ edot  # Kp(2,2) @ e(2,1) -> (2,1) ; Kd(2,2) @ edot(2,1) -> (2,1) ;
+    a_cmd = (
+        impedance_control_params.Kp @ e + impedance_control_params.Kd @ edot
+    )  # Kp(2,2) @ e(2,1) -> (2,1) ; Kd(2,2) @ edot(2,1) -> (2,1) ;
 
     return a_cmd

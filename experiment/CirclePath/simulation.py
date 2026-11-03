@@ -71,10 +71,7 @@ def run_experiment(
 # Generate GIF for Circular Path Tracking
 # ============================================
 def generate_GIF(
-    simulation_log: list,
-    sim_params: SimulationParameters,
-    circular_path_obj: CirclePath,
-    experiment_dir = None
+    simulation_log: list, sim_params: SimulationParameters, circular_path_obj: CirclePath, experiment_dir=None
 ):
     # Extract logs for joint angles
     q_log = np.array([sim_result.q for sim_result in simulation_log])
@@ -87,9 +84,9 @@ def generate_GIF(
     theta = np.linspace(0, 2 * np.pi, 500)  # More points for a smooth circle
     full_circular_path_x = circular_path_obj.center[0] + circular_path_obj.radius * np.cos(theta)
     full_circular_path_z = circular_path_obj.center[1] + circular_path_obj.radius * np.sin(theta)
-    
-    if experiment_dir == None: 
-        raise(f"experiment_dir: {experiment_dir} doesn't exists")
+
+    if experiment_dir == None:
+        raise (f"experiment_dir: {experiment_dir} doesn't exists")
     else:
         gif_dir = experiment_dir / "gif"
         gif_dir.mkdir(parents=True, exist_ok=True)

@@ -9,7 +9,9 @@ from src.path.LinePath import LinePath
 class PolygonPath:
     vertices: np.ndarray  # (num_vertices, 2) array of [x, z] vertex positions
     desired_speed: float = 1.0  # Constant desired speed along the Path
-    current_segment_idx: int = field(init=False, default=0)  # Internal state to track the current segment being traversed
+    current_segment_idx: int = field(
+        init=False, default=0
+    )  # Internal state to track the current segment being traversed
     _segments: list = field(init=False)  # List of LinePath objects
     stop_at_vertices: bool = False  # Parameter to control deceleration at each verticies
     stop_at_end: bool = False  # Parameter to control deceleration at the absolute end of the path
@@ -53,7 +55,9 @@ class PolygonPath:
                 )  # Use stop_at_vertices for all segments in a loop
 
         for idx, segment in enumerate(self._segments):
-            print(f"Segment {idx}: Start {segment.start_point}, End {segment.end_point}, Stop at end: {segment.stop_at_end}")
+            print(
+                f"Segment {idx}: Start {segment.start_point}, End {segment.end_point}, Stop at end: {segment.stop_at_end}"
+            )
 
     def compute_reference(
         self,
@@ -63,7 +67,9 @@ class PolygonPath:
     ):
 
         if self.current_segment_idx >= len(self._segments):
-            if self.stop_at_end:  # If at the end of a non-looping path, maintain the last position and zero velocity/acceleration
+            if (
+                self.stop_at_end
+            ):  # If at the end of a non-looping path, maintain the last position and zero velocity/acceleration
                 last_segment_end_point = self._segments[-1].end_point
                 return last_segment_end_point, np.zeros(2), np.zeros(2)
             for segment in self._segments:
@@ -73,14 +79,20 @@ class PolygonPath:
         current_segment_path = self._segments[self.current_segment_idx]
 
         # Get reference from the current LinePath segment
-        x_des, x_des_dot, x_des_ddot = current_segment_path.compute_reference(current_position, current_velocity, max_acceleration)
+        x_des, x_des_dot, x_des_ddot = current_segment_path.compute_reference(
+            current_position, current_velocity, max_acceleration
+        )
 
         if current_segment_path.stop_at_end:
             if current_segment_path.state == 3:
-                print(f"Segment {self.current_segment_idx} completed, moving to the next segment. stop_at_end: {current_segment_path.stop_at_end}")
+                print(
+                    f"Segment {self.current_segment_idx} completed, moving to the next segment. stop_at_end: {current_segment_path.stop_at_end}"
+                )
                 self.current_segment_idx += 1
         elif current_segment_path.at_endpoint:
-            print(f"Segment {self.current_segment_idx} completed, moving to the next segment. stop_at_end: {current_segment_path.stop_at_end}")
+            print(
+                f"Segment {self.current_segment_idx} completed, moving to the next segment. stop_at_end: {current_segment_path.stop_at_end}"
+            )
             self.current_segment_idx += 1
             if self.current_segment_idx >= len(self._segments):
                 self.current_segment_idx = 0

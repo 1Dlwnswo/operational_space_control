@@ -108,7 +108,7 @@ def generate_GIF(
     simulation_log: list,
     sim_params: SimulationParameters,
     polygon_path_obj: PolygonPath,
-    experiment_dir = None,
+    experiment_dir=None,
 ):
     # Extract logs for joint angles
     q_log = np.array([sim_result.q for sim_result in simulation_log])
@@ -123,7 +123,9 @@ def generate_GIF(
         segment_length = segment.length
         # Generate points along the segment for visualization
         if segment_length > 0:
-            num_points_per_segment = int(segment_length / (polygon_path_obj.desired_speed * sim_params.dt)) + 2  # Add a few extra points
+            num_points_per_segment = (
+                int(segment_length / (polygon_path_obj.desired_speed * sim_params.dt)) + 2
+            )  # Add a few extra points
             # Use np.linspace to get points along the segment
             for k in range(num_points_per_segment):
                 alpha = k / (num_points_per_segment - 1)
@@ -136,8 +138,8 @@ def generate_GIF(
             desired_polygon_path_z_gif.append(segment.start_point[1])
 
     # Call the GIF generation function for the polygonal path
-    if experiment_dir == None: 
-        raise(f"experiment_dir: {experiment_dir} doesn't exists")
+    if experiment_dir == None:
+        raise (f"experiment_dir: {experiment_dir} doesn't exists")
     else:
         gif_dir = experiment_dir / "gif"
         gif_dir.mkdir(parents=True, exist_ok=True)

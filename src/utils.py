@@ -54,8 +54,18 @@ def save_metrics(metrics_path: Path, simulation_metrics: list, sim_params: Simul
         "robot_params",
         "control_params",
     }
-    scalar_items = [(name, value) for name, value in attributes.items() if name not in excluded_fields if not isinstance(value, np.ndarray)]
-    array_items = [(name, value) for name, value in attributes.items() if name not in excluded_fields if isinstance(value, np.ndarray)]
+    scalar_items = [
+        (name, value)
+        for name, value in attributes.items()
+        if name not in excluded_fields
+        if not isinstance(value, np.ndarray)
+    ]
+    array_items = [
+        (name, value)
+        for name, value in attributes.items()
+        if name not in excluded_fields
+        if isinstance(value, np.ndarray)
+    ]
     column_count = 1 + len(array_items)
 
     with metrics_path.open("a", newline="", encoding="utf-8") as f:
@@ -136,7 +146,10 @@ def save_config(
         if isinstance(value, dict):
             indent = "  " * indent_level
             child_indent = "  " * (indent_level + 1)
-            items = [f"{child_indent}{json.dumps(key)}: {format_value(item, indent_level + 1)}" for key, item in value.items()]
+            items = [
+                f"{child_indent}{json.dumps(key)}: {format_value(item, indent_level + 1)}"
+                for key, item in value.items()
+            ]
             return "{\n" + ",\n".join(items) + f"\n{indent}}}"
         if isinstance(value, np.ndarray):
             return json.dumps(

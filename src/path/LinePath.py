@@ -10,7 +10,9 @@ class LinePath:
     end_point: np.ndarray  # [x, z] numpy array
     cruise_speed: float = 1.0  # Constant desired speed along the path
     stop_at_end: bool = True  # New parameter to control deceleration
-    endpoint_threshold: dict = field(default_factory=lambda: {"position": 1e-2, "velocity": 1e-2})  # Thresholds for considering the endpoint reached
+    endpoint_threshold: dict = field(
+        default_factory=lambda: {"position": 1e-2, "velocity": 1e-2}
+    )  # Thresholds for considering the endpoint reached
     at_endpoint: bool = False
 
     state: int = field(init=False)

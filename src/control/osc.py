@@ -29,7 +29,9 @@ def get_osc_parameters(q, qdot, robot_params):
         robot_params.L1,
         robot_params.L2,
     )
-    C = calculate_coriolis_centrifugal_torques(q1, q2, q1_dot, q2_dot, robot_params.m2, robot_params.c2, robot_params.L1)
+    C = calculate_coriolis_centrifugal_torques(
+        q1, q2, q1_dot, q2_dot, robot_params.m2, robot_params.c2, robot_params.L1
+    )
     G = calculate_gravity_torques(
         q1,
         q2,

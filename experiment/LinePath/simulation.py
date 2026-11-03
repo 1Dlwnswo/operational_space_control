@@ -115,7 +115,7 @@ def generate_GIF(
     simulation_logs: list,
     sim_params: SimulationParameters,
     target_positions: np.ndarray,
-    experiment_dir = None,
+    experiment_dir=None,
 ):
 
     concatenated_q1_log = []
@@ -134,8 +134,8 @@ def generate_GIF(
         concatenated_target_x_log.extend([target_x] * len(q_log))
         concatenated_target_z_log.extend([target_z] * len(q_log))
 
-    if experiment_dir == None: 
-        raise(f"experiment_dir: {experiment_dir} doesn't exists")
+    if experiment_dir == None:
+        raise (f"experiment_dir: {experiment_dir} doesn't exists")
     else:
         gif_dir = experiment_dir / "gif"
         gif_dir.mkdir(parents=True, exist_ok=True)

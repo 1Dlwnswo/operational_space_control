@@ -79,6 +79,7 @@ def plot_robot_arm(
     ax.set_ylabel("Z Position [m]")
     ax.grid(True)
 
+
 # Generates a GIF visualizing the robot arm's full trajectory.
 def generate_robot_arm_full_trajectory_gif(
     concatenated_q1_log,
@@ -151,7 +152,9 @@ def generate_robot_arm_full_trajectory_gif(
         if full_desired_path_x is not None:  # For circular or continuous path
             ax.set_title(f"Robot Arm Trajectory Tracking (Time: {i * sim_params.dt:.2f}s)")
         elif target_trajectory_x is not None:  # For point-to-point targets
-            ax.set_title(f"Robot Arm Point-to-Point (Target: ({target_trajectory_x[i]:.2f}, {target_trajectory_z[i]:.2f}))")
+            ax.set_title(
+                f"Robot Arm Point-to-Point (Target: ({target_trajectory_x[i]:.2f}, {target_trajectory_z[i]:.2f}))"
+            )
         else:
             ax.set_title(f"Robot Arm Simulation (Time: {i * sim_params.dt:.2f}s)")
 

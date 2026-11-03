@@ -15,7 +15,10 @@ def test_forward_kinematics_and_jacobian_match_finite_difference():
 
     numerical_jacobian = np.column_stack(
         [
-            (get_end_effector_position(*(q + np.eye(2)[i] * eps), *lengths) - get_end_effector_position(*(q - np.eye(2)[i] * eps), *lengths))
+            (
+                get_end_effector_position(*(q + np.eye(2)[i] * eps), *lengths)
+                - get_end_effector_position(*(q - np.eye(2)[i] * eps), *lengths)
+            )
             / (2 * eps)
             for i in range(2)
         ]
@@ -30,7 +33,9 @@ def test_jacobian_derivative_matches_finite_difference():
     lengths = (1.2, 0.8)
     eps = 1e-6
 
-    numerical_derivative = (get_jacobian(*(q + qdot * eps), *lengths) - get_jacobian(*(q - qdot * eps), *lengths)) / (2 * eps)
+    numerical_derivative = (get_jacobian(*(q + qdot * eps), *lengths) - get_jacobian(*(q - qdot * eps), *lengths)) / (
+        2 * eps
+    )
 
     np.testing.assert_allclose(get_J_dot(*q, *qdot, *lengths), numerical_derivative, atol=1e-8)
 

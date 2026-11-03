@@ -43,7 +43,10 @@ def run_simulation(
 
     if experiment_dir is not None:
         save_simulation_config(
-            experiment_dir=experiment_dir, sim_params=sim_params, control_params=impedance_control_params, robot_params=robot_params
+            experiment_dir=experiment_dir,
+            sim_params=sim_params,
+            control_params=impedance_control_params,
+            robot_params=robot_params,
         )
 
     simulation_log = []

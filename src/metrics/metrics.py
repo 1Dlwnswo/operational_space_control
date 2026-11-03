@@ -37,7 +37,7 @@ class SimulationMetrics:
     rms_torque: float = field(init=False)
     rms_torque_rate: float = field(init=False)
     saturation_torque_ratio: float = field(init=False)
-    
+
     threshold_violation_ratio: float = field(init=False)
     success: bool = False
 
@@ -87,12 +87,12 @@ class SimulationMetrics:
             jacobian = get_jacobian(q[0], q[1], self.robot_params.L1, self.robot_params.L2)
             manipulability.append(np.sqrt(max(0.0, np.linalg.det(jacobian @ jacobian.T))))
         self.manipulability = np.asarray(manipulability)
-        
+
         # Calcuate threshold violation ratio
         self.threshold_violation_ratio = get_threshold_violation_ratio(self.errors)
-        
+
         self.success = self.threshold_violation_ratio < 0.01
-        
+
 
 # Define convergence time function for end-effector position
 def get_ee_convergence_time(ee_x_log: np.ndarray, target_x: np.ndarray, dt: float, error_threshold=0.01):
@@ -110,6 +110,7 @@ def get_convergence_time_from_errors(errors: np.ndarray, dt: float, error_thresh
             break
 
     return (last_exceeding_idx + 1) * dt
+
 
 def get_threshold_violation_ratio(
     errors: np.ndarray,
