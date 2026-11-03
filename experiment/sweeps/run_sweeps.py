@@ -26,13 +26,14 @@ def validate_plot_dimensions(cruise_speeds, max_accelerations, generate_plots):
         raise ValueError("The number of columns in generate_plot must match the number of max_accelerations values.")
     
 
-def report_rmse_and_failures(target_positions, cruise_speed, max_acceleration, simulation_metrics):
+def report_rmse_and_failures(target_positions, cruise_speed, max_acceleration, simulation_metrics, verbose=False):
     average_rmse = np.mean([metric.rmse for metric in simulation_metrics])
-    print(f"Average RMSE: {average_rmse:.6f} m")
+    if verbose:
+        tqdm.write(f"Average RMSE: {average_rmse:.6f} m")
             
     for target_position, metric in zip(target_positions, simulation_metrics):
         if not metric.success:
-            print(
+            tqdm.write(
                         f"Unsuccessful target position: {target_position}, "
                         f"cruise_speed: {cruise_speed}, "
                         f"max_acceleration: {max_acceleration}"
@@ -46,6 +47,7 @@ def linepath_sweep(
     max_accelerations: np.ndarray,
     generate_plot: np.ndarray,
     experiment_dir: Path,
+    verbose = False,
 ):
     generate_plots = np.asarray(generate_plot)
     validate_plot_dimensions(cruise_speeds, max_accelerations, generate_plots)
@@ -63,7 +65,7 @@ def linepath_sweep(
                 experiment_dir=current_sweep_dir,
             )
             
-            report_rmse_and_failures(target_positions, cruise_speed, max_acceleration, simulation_metrics)
+            report_rmse_and_failures(target_positions, cruise_speed, max_acceleration, simulation_metrics, verbose=verbose)
             
             if generate_plots[speed_index, acceleration_index]:
                 plot_linepath(
@@ -103,10 +105,12 @@ def circlepath_sweep(
                 max_acceleration=max_acceleration,
                 experiment_dir=current_sweep_dir,
             )
+            
             if verbose:
-                print(f"RMSE: {simulation_metrics.rmse:.6f} m")
-                if simulation_metrics.success is False:
-                    print(f"Simulation failed for cruise_angular_speed: {cruise_angular_speed}, max_acceleration: {max_acceleration}")
+                tqdm.write(f"RMSE: {simulation_metrics.rmse:.6f} m")
+            
+            if simulation_metrics.success is False:
+                tqdm.write(f"Simulation failed for cruise_angular_speed: {cruise_angular_speed}, max_acceleration: {max_acceleration}")
             
             if generate_plots[speed_index, acceleration_index]:
                 plot_circlepath(
@@ -121,7 +125,7 @@ def circlepath_sweep(
     return 0
 
 
-def main(run_linepath_sweep=True, run_circlepath_sweep=True):
+def main(run_linepath_sweep=False, run_circlepath_sweep=True):
     
     experiment_dir = create_experiment_dir("sweeps")
 
@@ -180,7 +184,8 @@ def main(run_linepath_sweep=True, run_circlepath_sweep=True):
             cruise_angular_speeds=cruise_angular_speeds,
             max_accelerations=max_accelerations,
             generate_plot=generate_plot,
-            experiment_dir=experiment_dir
+            experiment_dir=experiment_dir,
+            verbose=True,
         )
 
         print("Circle path sweep completed.\n")
