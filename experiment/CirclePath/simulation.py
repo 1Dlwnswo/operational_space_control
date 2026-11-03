@@ -24,7 +24,7 @@ def run_experiment(
     q_init: np.ndarray,
     circular_path_obj: CirclePath,
     max_acceleration=10.0,
-    verbose=True,
+    verbose=False,
     use_viewer=False,
     experiment_dir=None,
 ):

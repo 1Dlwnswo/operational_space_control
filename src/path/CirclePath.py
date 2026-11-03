@@ -12,12 +12,7 @@ class CirclePath:
     start_angle: float = 0.0  # Angle from positive x-axis for start of circle (in radians)
     direction: int = 1  # 1 for counter-clockwise, -1 for clockwise
 
-    def compute_reference(
-        self,
-        current_position: np.ndarray,
-        current_velocity,
-        max_aceleration,
-    ):
+    def compute_reference(self, current_position: np.ndarray, current_velocity: np.ndarray, max_aceleration: float):
         # Vector from center to current_position
         vec_from_center = current_position - self.center
         current_radius = np.linalg.norm(vec_from_center)
