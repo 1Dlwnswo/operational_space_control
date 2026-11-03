@@ -162,7 +162,7 @@ def main(use_viewer=True, generate_plot=True, generate_gif=True):
     polygon_vertices = regular_polygon(1.5, 5)
 
     # Initial joint angles
-    q_init = inverse_kinematics(polygon_vertices[0], 1.0, 1.0, polygon_vertices[0])
+    q_init = inverse_kinematics(polygon_vertices[0], 1.0, 1.0)
 
     # Define desired speed and maximum acceleration for the polygonal path
     desired_speed = 2.0

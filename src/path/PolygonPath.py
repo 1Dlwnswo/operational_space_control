@@ -53,11 +53,11 @@ class PolygonPath:
                         stop_at_end=self.stop_at_vertices,
                     )
                 )  # Use stop_at_vertices for all segments in a loop
-
+        """
         for idx, segment in enumerate(self._segments):
             print(
                 f"Segment {idx}: Start {segment.start_point}, End {segment.end_point}, Stop at end: {segment.stop_at_end}"
-            )
+            )"""
 
     def compute_reference(
         self,
@@ -85,14 +85,14 @@ class PolygonPath:
 
         if current_segment_path.stop_at_end:
             if current_segment_path.state == 3:
-                print(
-                    f"Segment {self.current_segment_idx} completed, moving to the next segment. stop_at_end: {current_segment_path.stop_at_end}"
-                )
+                # print(
+                #     f"Segment {self.current_segment_idx} completed, moving to the next segment. stop_at_end: {current_segment_path.stop_at_end}"
+                # )
                 self.current_segment_idx += 1
         elif current_segment_path.at_endpoint:
-            print(
-                f"Segment {self.current_segment_idx} completed, moving to the next segment. stop_at_end: {current_segment_path.stop_at_end}"
-            )
+            # print(
+            #     f"Segment {self.current_segment_idx} completed, moving to the next segment. stop_at_end: {current_segment_path.stop_at_end}"
+            # )
             self.current_segment_idx += 1
             if self.current_segment_idx >= len(self._segments):
                 self.current_segment_idx = 0

@@ -8,9 +8,12 @@ from experiment.CirclePath.simulation import run_experiment as run_circlepath_si
 from experiment.LinePath.generate_grid import uniform_grid
 from experiment.LinePath.simulation import plot_combined_results as plot_linepath
 from experiment.LinePath.simulation import run_experiment as run_linepath_sim
+from experiment.PolygonPath.plot_combined_results import plot_combined_results as plot_polygonpath
+from experiment.PolygonPath.simulation import regular_polygon, run_experiment as run_polygonpath_sim
 from robot.arm_2dof.kinematics import inverse_kinematics
 from src.mujoco_setup import MODEL_PATH, get_robot_parameters, load_model_and_data
 from src.path.CirclePath import CirclePath
+from src.path.PolygonPath import PolygonPath
 from src.utils import create_experiment_dir
 
 
@@ -133,8 +136,62 @@ def circlepath_sweep(
                 )
     return 0
 
+def polygonpath_sweep(
+    q_init: np.ndarray,
+    polygon_path_obj: PolygonPath,
+    cruise_speeds: np.ndarray,
+    max_accelerations: np.ndarray,
+    generate_plot: np.ndarray,
+    experiment_dir: Path,
+    verbose=False,
+):
+    generate_plots = np.asarray(generate_plot)
+    validate_plot_dimensions(cruise_speeds, max_accelerations, generate_plots)
 
-def main(run_linepath_sweep=False, run_circlepath_sweep=True):
+    for speed_index, cruise_speed in tqdm(
+        enumerate(cruise_speeds), total=len(cruise_speeds), desc="Cruise Speeds"
+    ):
+        for acceleration_index, max_acceleration in tqdm(
+            enumerate(max_accelerations), total=len(max_accelerations), desc="Max Accelerations", leave=False
+        ):
+            current_sweep_dir = experiment_dir / f"PolygonPath/cs_{cruise_speed:g}_ma_{max_acceleration:g}"
+            current_sweep_dir.mkdir(parents=True, exist_ok=True)
+
+            current_path = PolygonPath(
+                vertices=polygon_path_obj.vertices.copy(),
+                desired_speed=cruise_speed,
+                stop_at_vertices=polygon_path_obj.stop_at_vertices,
+                stop_at_end=polygon_path_obj.stop_at_end,
+            )
+            simulation_logs, simulation_metrics, sim_params = run_polygonpath_sim(
+                q_init,
+                current_path,
+                max_acceleration=max_acceleration,
+                verbose=False,
+                experiment_dir=current_sweep_dir,
+            )
+
+            if verbose:
+                tqdm.write(f"RMSE: {simulation_metrics.rmse:.6f} m")
+            if simulation_metrics.success is False:
+                tqdm.write(
+                    f"Simulation failed for cruise_speed: {cruise_speed}, "
+                    f"max_acceleration: {max_acceleration}"
+                )
+
+            if generate_plots[speed_index, acceleration_index]:
+                plot_polygonpath(
+                    simulation_logs,
+                    simulation_metrics,
+                    q_init,
+                    current_path,
+                    sim_params,
+                    get_robot_parameters(load_model_and_data(MODEL_PATH)[0]),
+                    experiment_dir=current_sweep_dir,
+                )
+
+
+def main(run_linepath_sweep=True, run_circlepath_sweep=True, run_polygonpath_sweep=True):
 
     experiment_dir = create_experiment_dir("sweeps")
 
@@ -193,13 +250,43 @@ def main(run_linepath_sweep=False, run_circlepath_sweep=True):
             max_accelerations=max_accelerations,
             generate_plot=generate_plot,
             experiment_dir=experiment_dir,
-            verbose=True,
         )
 
         print("Circle path sweep completed.\n")
 
     else:
         print("Skipping circle path sweep.\n")
+
+    if run_polygonpath_sweep:
+        polygon_vertices = regular_polygon(1.5, 5)
+        polygon_path_obj = PolygonPath(
+            vertices=polygon_vertices,
+            desired_speed=1.0,
+            stop_at_vertices=False,
+            stop_at_end=False,
+        )
+        q_init = inverse_kinematics(polygon_vertices[0], 1.0, 1.0)
+
+        cruise_speeds = np.linspace(1.0, 4.0, 4)
+        max_accelerations = np.array([15.0])
+        generate_plot = np.zeros((len(cruise_speeds), len(max_accelerations)))
+
+        print("Running polygon path sweep with the following parameters:")
+        print("polygon vertices:", polygon_vertices)
+        print("cruise_speeds:", cruise_speeds)
+        print("max_accelerations:", max_accelerations)
+
+        polygonpath_sweep(
+            q_init=q_init,
+            polygon_path_obj=polygon_path_obj,
+            cruise_speeds=cruise_speeds,
+            max_accelerations=max_accelerations,
+            generate_plot=generate_plot,
+            experiment_dir=experiment_dir,
+        )
+        print("Polygon path sweep completed.\n")
+    else:
+        print("Skipping polygon path sweep.\n")
 
 
 if __name__ == "__main__":
