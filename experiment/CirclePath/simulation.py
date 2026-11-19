@@ -110,7 +110,7 @@ def main(use_viewer=True, generate_plot=True, generate_gif=True):
     print(f"Circular Path Parameters: Center={circular_path_obj.center}, Radius={circular_path_obj.radius}")
 
     # Set a maximum acceleration
-    max_acceleration = 15.0
+    max_acceleration = 10.0
 
     if use_viewer:
         print("Running simulation with viewer...")

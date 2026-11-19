@@ -190,6 +190,20 @@ def polygonpath_sweep(
                     experiment_dir=current_sweep_dir,
                 )
 
+#Todo: Need to think about saving results in a more structured way, 
+# e.g. PolygonPath
+#       ├── config.json
+#       ├── sweep_config.json: store the parameters for the sweep (cruise speeds, max accelerations, etc.)
+#       ├── logs
+#       │   └── log_0.json
+#       │   └── log_1.json
+#       │   └── log_2.json
+#       │   └── log_3.json
+#       └── metrics
+#           └── metric_0.csv
+#           └── metric_1.csv
+#           └── metric_2.csv
+#           └── metric_3.csv
 
 def main(run_linepath_sweep=True, run_circlepath_sweep=True, run_polygonpath_sweep=True):
 
