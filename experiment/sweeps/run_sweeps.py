@@ -9,7 +9,8 @@ from experiment.LinePath.generate_grid import uniform_grid
 from experiment.LinePath.simulation import plot_combined_results as plot_linepath
 from experiment.LinePath.simulation import run_experiment as run_linepath_sim
 from experiment.PolygonPath.plot_combined_results import plot_combined_results as plot_polygonpath
-from experiment.PolygonPath.simulation import regular_polygon, run_experiment as run_polygonpath_sim
+from experiment.PolygonPath.simulation import regular_polygon
+from experiment.PolygonPath.simulation import run_experiment as run_polygonpath_sim
 from robot.arm_2dof.kinematics import inverse_kinematics
 from src.mujoco_setup import MODEL_PATH, get_robot_parameters, load_model_and_data
 from src.path.CirclePath import CirclePath
@@ -136,6 +137,7 @@ def circlepath_sweep(
                 )
     return 0
 
+
 def polygonpath_sweep(
     q_init: np.ndarray,
     polygon_path_obj: PolygonPath,
@@ -148,9 +150,7 @@ def polygonpath_sweep(
     generate_plots = np.asarray(generate_plot)
     validate_plot_dimensions(cruise_speeds, max_accelerations, generate_plots)
 
-    for speed_index, cruise_speed in tqdm(
-        enumerate(cruise_speeds), total=len(cruise_speeds), desc="Cruise Speeds"
-    ):
+    for speed_index, cruise_speed in tqdm(enumerate(cruise_speeds), total=len(cruise_speeds), desc="Cruise Speeds"):
         for acceleration_index, max_acceleration in tqdm(
             enumerate(max_accelerations), total=len(max_accelerations), desc="Max Accelerations", leave=False
         ):
@@ -174,10 +174,7 @@ def polygonpath_sweep(
             if verbose:
                 tqdm.write(f"RMSE: {simulation_metrics.rmse:.6f} m")
             if simulation_metrics.success is False:
-                tqdm.write(
-                    f"Simulation failed for cruise_speed: {cruise_speed}, "
-                    f"max_acceleration: {max_acceleration}"
-                )
+                tqdm.write(f"Simulation failed for cruise_speed: {cruise_speed}, max_acceleration: {max_acceleration}")
 
             if generate_plots[speed_index, acceleration_index]:
                 plot_polygonpath(
@@ -190,7 +187,8 @@ def polygonpath_sweep(
                     experiment_dir=current_sweep_dir,
                 )
 
-#Todo: Need to think about saving results in a more structured way, 
+
+# Todo: Need to think about saving results in a more structured way,
 # e.g. PolygonPath
 #       ├── config.json
 #       ├── sweep_config.json: store the parameters for the sweep (cruise speeds, max accelerations, etc.)
@@ -204,6 +202,7 @@ def polygonpath_sweep(
 #           └── metric_1.csv
 #           └── metric_2.csv
 #           └── metric_3.csv
+
 
 def main(run_linepath_sweep=True, run_circlepath_sweep=True, run_polygonpath_sweep=True):
 

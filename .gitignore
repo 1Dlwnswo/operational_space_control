@@ -2,7 +2,7 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .venv/
-uv.txt
+dev_notes.md
 experiment/LinePath/results/
 experiment/CirclePath/results/
 experiment/PolygonPath/results/
