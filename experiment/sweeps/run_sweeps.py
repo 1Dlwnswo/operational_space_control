@@ -54,13 +54,20 @@ def linepath_sweep(
 ):
     generate_plots = np.asarray(generate_plot)
     validate_plot_dimensions(cruise_speeds, max_accelerations, generate_plots)
-    
-    for target_index, target_position in tqdm(enumerate(target_positions), total=len(target_positions), desc="Target Positions"):
-        for speed_index, cruise_speed in tqdm(enumerate(cruise_speeds), total=len(cruise_speeds), desc="Cruise Speeds", leave=False):
+
+    for target_index, target_position in tqdm(
+        enumerate(target_positions), total=len(target_positions), desc="Target Positions"
+    ):
+        for speed_index, cruise_speed in tqdm(
+            enumerate(cruise_speeds), total=len(cruise_speeds), desc="Cruise Speeds", leave=False
+        ):
             for acceleration_index, max_acceleration in tqdm(
                 enumerate(max_accelerations), total=len(max_accelerations), desc="Max Accelerations", leave=False
             ):
-                current_sweep_dir = experiment_dir / f"LinePath/{target_index:02d}_x_{target_position[0]:.2f}_y_{target_position[1]:.2f}"
+                current_sweep_dir = (
+                    experiment_dir
+                    / f"LinePath/{target_index:02d}_x_{target_position[0]:.2f}_y_{target_position[1]:.2f}"
+                )
                 current_sweep_dir.mkdir(parents=True, exist_ok=True)
 
                 simulation_logs, simulation_metrics, sim_params = run_linepath_sim(

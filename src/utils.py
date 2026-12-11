@@ -18,11 +18,7 @@ from src.parameters import (
 def save_log(log_dir: Path, simulation_log: list, sim_params: SimulationParameters) -> Path:
 
     log_dir.mkdir(parents=True, exist_ok=True)
-    log_numbers = [
-        int(path.stem[4:])
-        for path in log_dir.glob("log_*.csv")
-        if path.stem[4:].isdigit()
-    ]
+    log_numbers = [int(path.stem[4:]) for path in log_dir.glob("log_*.csv") if path.stem[4:].isdigit()]
     log_path = log_dir / f"log_{max(log_numbers, default=-1) + 1}.csv"
 
     if simulation_log[0].save_os == None:
@@ -53,11 +49,7 @@ def read_log(log_path: Path) -> List[Dict[str, Optional[float]]]:
 
 def save_metrics(metrics_dir: Path, simulation_metrics: list, sim_params: SimulationParameters) -> Path:
     metrics_dir.mkdir(parents=True, exist_ok=True)
-    metric_numbers = [
-        int(path.stem[7:])
-        for path in metrics_dir.glob("metric_*.csv")
-        if path.stem[7:].isdigit()
-    ]
+    metric_numbers = [int(path.stem[7:]) for path in metrics_dir.glob("metric_*.csv") if path.stem[7:].isdigit()]
     metrics_path = metrics_dir / f"metric_{max(metric_numbers, default=-1) + 1}.csv"
 
     attributes = vars(simulation_metrics)

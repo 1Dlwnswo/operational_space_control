@@ -1,23 +1,19 @@
-from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
+from pathlib import Path
 
 import numpy as np
 from tqdm import tqdm
 
-from experiment.CirclePath.simulation import plot_combined_results as plot_circlepath
 from experiment.CirclePath.simulation import run_experiment as run_circlepath_sim
 from experiment.LinePath.generate_grid import uniform_grid
-from experiment.LinePath.simulation import plot_combined_results as plot_linepath
 from experiment.LinePath.simulation import run_experiment as run_linepath_sim
-from experiment.PolygonPath.plot_combined_results import plot_combined_results as plot_polygonpath
 from experiment.PolygonPath.simulation import regular_polygon
 from experiment.PolygonPath.simulation import run_experiment as run_polygonpath_sim
 from robot.arm_2dof.kinematics import inverse_kinematics
-from src.mujoco_setup import MODEL_PATH, get_robot_parameters, load_model_and_data
 from src.path.CirclePath import CirclePath
 from src.path.PolygonPath import PolygonPath
-from src.utils import create_experiment_dir, save_log
+from src.utils import create_experiment_dir
 
 
 def validate_plot_dimensions(cruise_speeds, max_accelerations, generate_plots):
@@ -29,6 +25,7 @@ def validate_plot_dimensions(cruise_speeds, max_accelerations, generate_plots):
 
     if len(max_accelerations) != generate_plots.shape[1]:
         raise ValueError("The number of columns in generate_plot must match the number of max_accelerations values.")
+
 
 def report_rmse_and_failures(target_positions, cruise_speed, max_acceleration, simulation_metrics, verbose=False):
     average_rmse = np.mean([metric.rmse for metric in simulation_metrics])
@@ -43,6 +40,7 @@ def report_rmse_and_failures(target_positions, cruise_speed, max_acceleration, s
                 f"max_acceleration: {max_acceleration}"
             )
 
+
 def _run_linepath_task(task):
     (
         q_init,
@@ -56,7 +54,9 @@ def _run_linepath_task(task):
     target_position = np.asarray(target_position)
 
     # Create a unique directory for each parameter combination
-    current_sweep_dir = experiment_dir / f"LinePath/{target_index:02d}_x_{target_position[0]:.2f}_y_{target_position[1]:.2f}"
+    current_sweep_dir = (
+        experiment_dir / f"LinePath/{target_index:02d}_x_{target_position[0]:.2f}_y_{target_position[1]:.2f}"
+    )
     current_sweep_dir.mkdir(parents=True, exist_ok=True)
 
     # Run the simulation without saving metrics, then persist only its log.
@@ -70,9 +70,7 @@ def _run_linepath_task(task):
         experiment_dir=current_sweep_dir,
     )
 
-    report_rmse_and_failures(
-        [target_position], cruise_speed, max_acceleration, simulation_metrics, verbose=False
-    )
+    report_rmse_and_failures([target_position], cruise_speed, max_acceleration, simulation_metrics, verbose=False)
 
 
 def linepath_sweep(
@@ -89,9 +87,7 @@ def linepath_sweep(
 
     # 현재는 병렬 sweep에서 plotting을 비활성화
     if np.any(generate_plots):
-        raise NotImplementedError(
-            "Parallel sweep currently does not support plotting."
-        )
+        raise NotImplementedError("Parallel sweep currently does not support plotting.")
 
     # 모든 독립적인 simulation task 생성
     tasks = []
@@ -118,13 +114,51 @@ def linepath_sweep(
         max_workers=max_workers,
         mp_context=get_context("spawn"),
     ) as executor:
-
         for _ in tqdm(
             executor.map(_run_linepath_task, tasks, chunksize=1),
             total=len(tasks),
             desc="Parallel LinePath Sweep",
         ):
             pass
+
+
+def _run_circlepath_task(task):
+    (
+        q_init,
+        center,
+        radius,
+        speed_index,
+        acceleration_index,
+        cruise_angular_speed,
+        max_acceleration,
+        experiment_dir,
+    ) = task
+
+    center = np.asarray(center)
+    current_sweep_dir = experiment_dir / (
+        f"CirclePath/{speed_index:02d}_{acceleration_index:02d}_angular_speed_{cruise_angular_speed:.2f}_"
+        f"acceleration_{max_acceleration:.2f}"
+    )
+    current_sweep_dir.mkdir(parents=True, exist_ok=True)
+
+    circular_path_obj = CirclePath(
+        center=center,
+        radius=radius,
+        cruise_angular_speed=cruise_angular_speed,
+    )
+    _, simulation_metrics, _ = run_circlepath_sim(
+        q_init,
+        circular_path_obj,
+        max_acceleration=max_acceleration,
+        verbose=False,
+        use_viewer=False,
+        experiment_dir=current_sweep_dir,
+    )
+
+    if not simulation_metrics.success:
+        tqdm.write(
+            f"Simulation failed for cruise_angular_speed: {cruise_angular_speed}, max_acceleration: {max_acceleration}"
+        )
 
 
 def circlepath_sweep(
@@ -136,47 +170,82 @@ def circlepath_sweep(
     generate_plot: np.ndarray,
     experiment_dir: Path,
     verbose=False,
+    max_workers=4,
 ):
     generate_plots = np.asarray(generate_plot)
     validate_plot_dimensions(cruise_angular_speeds, max_accelerations, generate_plots)
 
-    for speed_index, cruise_angular_speed in tqdm(
-        enumerate(cruise_angular_speeds), total=len(cruise_angular_speeds), desc="Cruise Angular Speeds"
-    ):
-        for acceleration_index, max_acceleration in tqdm(
-            enumerate(max_accelerations), total=len(max_accelerations), desc="Max Accelerations", leave=False
-        ):
-            current_sweep_dir = experiment_dir / "CirclePath"
-            current_sweep_dir.mkdir(parents=True, exist_ok=True)
+    if np.any(generate_plots):
+        raise NotImplementedError("Parallel sweep currently does not support plotting.")
 
-            circular_path_obj = CirclePath(center=center, radius=radius, cruise_angular_speed=cruise_angular_speed)
-
-            simulation_logs, simulation_metrics, sim_params = run_circlepath_sim(
-                q_init,
-                circular_path_obj,
-                max_acceleration=max_acceleration,
-                experiment_dir=current_sweep_dir,
+    tasks = []
+    for speed_index, cruise_angular_speed in enumerate(cruise_angular_speeds):
+        for acceleration_index, max_acceleration in enumerate(max_accelerations):
+            tasks.append(
+                (
+                    q_init.copy(),
+                    np.asarray(center).tolist(),
+                    float(radius),
+                    speed_index,
+                    acceleration_index,
+                    float(cruise_angular_speed),
+                    float(max_acceleration),
+                    experiment_dir,
+                )
             )
 
-            if verbose:
-                tqdm.write(f"RMSE: {simulation_metrics.rmse:.6f} m")
+    print(f"Total simulation tasks: {len(tasks)}")
+    print(f"Number of workers: {max_workers}")
 
-            if simulation_metrics.success is False:
-                tqdm.write(
-                    f"Simulation failed for cruise_angular_speed: {cruise_angular_speed}, max_acceleration: {max_acceleration}"
-                )
-
-            if generate_plots[speed_index, acceleration_index]:
-                plot_circlepath(
-                    simulation_logs,
-                    simulation_metrics,
-                    q_init,
-                    circular_path_obj,
-                    sim_params,
-                    get_robot_parameters(load_model_and_data(MODEL_PATH)[0]),
-                    experiment_dir=current_sweep_dir,
-                )
+    with ProcessPoolExecutor(
+        max_workers=max_workers,
+        mp_context=get_context("spawn"),
+    ) as executor:
+        for _ in tqdm(
+            executor.map(_run_circlepath_task, tasks, chunksize=1),
+            total=len(tasks),
+            desc="Parallel CirclePath Sweep",
+        ):
+            pass
     return 0
+
+
+def _run_polygonpath_task(task):
+    (
+        q_init,
+        vertices,
+        stop_at_vertices,
+        stop_at_end,
+        speed_index,
+        acceleration_index,
+        cruise_speed,
+        max_acceleration,
+        experiment_dir,
+    ) = task
+
+    current_sweep_dir = experiment_dir / (
+        f"PolygonPath/{speed_index:02d}_{acceleration_index:02d}_speed_{cruise_speed:.2f}_"
+        f"acceleration_{max_acceleration:.2f}"
+    )
+    current_sweep_dir.mkdir(parents=True, exist_ok=True)
+
+    current_path = PolygonPath(
+        vertices=np.asarray(vertices),
+        desired_speed=cruise_speed,
+        stop_at_vertices=stop_at_vertices,
+        stop_at_end=stop_at_end,
+    )
+    _, simulation_metrics, _ = run_polygonpath_sim(
+        q_init,
+        current_path,
+        max_acceleration=max_acceleration,
+        verbose=False,
+        use_viewer=False,
+        experiment_dir=current_sweep_dir,
+    )
+
+    if not simulation_metrics.success:
+        tqdm.write(f"Simulation failed for cruise_speed: {cruise_speed}, max_acceleration: {max_acceleration}")
 
 
 def polygonpath_sweep(
@@ -187,49 +256,47 @@ def polygonpath_sweep(
     generate_plot: np.ndarray,
     experiment_dir: Path,
     verbose=False,
+    max_workers=4,
 ):
     generate_plots = np.asarray(generate_plot)
     validate_plot_dimensions(cruise_speeds, max_accelerations, generate_plots)
 
-    for speed_index, cruise_speed in tqdm(enumerate(cruise_speeds), total=len(cruise_speeds), desc="Cruise Speeds"):
-        for acceleration_index, max_acceleration in tqdm(
-            enumerate(max_accelerations), total=len(max_accelerations), desc="Max Accelerations", leave=False
-        ):
-            current_sweep_dir = experiment_dir / "PolygonPath"
-            current_sweep_dir.mkdir(parents=True, exist_ok=True)
+    if np.any(generate_plots):
+        raise NotImplementedError("Parallel sweep currently does not support plotting.")
 
-            current_path = PolygonPath(
-                vertices=polygon_path_obj.vertices.copy(),
-                desired_speed=cruise_speed,
-                stop_at_vertices=polygon_path_obj.stop_at_vertices,
-                stop_at_end=polygon_path_obj.stop_at_end,
-            )
-            simulation_logs, simulation_metrics, sim_params = run_polygonpath_sim(
-                q_init,
-                current_path,
-                max_acceleration=max_acceleration,
-                verbose=False,
-                experiment_dir=current_sweep_dir,
-            )
-
-            if verbose:
-                tqdm.write(f"RMSE: {simulation_metrics.rmse:.6f} m")
-            if simulation_metrics.success is False:
-                tqdm.write(f"Simulation failed for cruise_speed: {cruise_speed}, max_acceleration: {max_acceleration}")
-
-            if generate_plots[speed_index, acceleration_index]:
-                plot_polygonpath(
-                    simulation_logs,
-                    simulation_metrics,
-                    q_init,
-                    current_path,
-                    sim_params,
-                    get_robot_parameters(load_model_and_data(MODEL_PATH)[0]),
-                    experiment_dir=current_sweep_dir,
+    tasks = []
+    for speed_index, cruise_speed in enumerate(cruise_speeds):
+        for acceleration_index, max_acceleration in enumerate(max_accelerations):
+            tasks.append(
+                (
+                    q_init.copy(),
+                    polygon_path_obj.vertices.tolist(),
+                    polygon_path_obj.stop_at_vertices,
+                    polygon_path_obj.stop_at_end,
+                    speed_index,
+                    acceleration_index,
+                    float(cruise_speed),
+                    float(max_acceleration),
+                    experiment_dir,
                 )
+            )
+
+    print(f"Total simulation tasks: {len(tasks)}")
+    print(f"Number of workers: {max_workers}")
+
+    with ProcessPoolExecutor(
+        max_workers=max_workers,
+        mp_context=get_context("spawn"),
+    ) as executor:
+        for _ in tqdm(
+            executor.map(_run_polygonpath_task, tasks, chunksize=1),
+            total=len(tasks),
+            desc="Parallel PolygonPath Sweep",
+        ):
+            pass
 
 
-def main(run_linepath_sweep=True, run_circlepath_sweep=False, run_polygonpath_sweep=False):
+def main(run_linepath_sweep=True, run_circlepath_sweep=True, run_polygonpath_sweep=True):
 
     experiment_dir = create_experiment_dir("sweeps")
 
@@ -271,7 +338,7 @@ def main(run_linepath_sweep=True, run_circlepath_sweep=False, run_polygonpath_sw
         q_init = inverse_kinematics(pos=x_init, L1=1.0, L2=1.0)
 
         cruise_angular_speeds = np.linspace(1.0, 4.0, 4)
-        max_accelerations = np.array([10.0])
+        max_accelerations = np.array([15.0])
         generate_plot = np.zeros((len(cruise_angular_speeds), len(max_accelerations)))
 
         print("Running circle path sweep with the following parameters:")
