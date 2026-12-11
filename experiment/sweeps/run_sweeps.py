@@ -54,36 +54,37 @@ def linepath_sweep(
 ):
     generate_plots = np.asarray(generate_plot)
     validate_plot_dimensions(cruise_speeds, max_accelerations, generate_plots)
+    
+    for target_index, target_position in tqdm(enumerate(target_positions), total=len(target_positions), desc="Target Positions"):
+        for speed_index, cruise_speed in tqdm(enumerate(cruise_speeds), total=len(cruise_speeds), desc="Cruise Speeds", leave=False):
+            for acceleration_index, max_acceleration in tqdm(
+                enumerate(max_accelerations), total=len(max_accelerations), desc="Max Accelerations", leave=False
+            ):
+                current_sweep_dir = experiment_dir / f"LinePath/{target_index:02d}_x_{target_position[0]:.2f}_y_{target_position[1]:.2f}"
+                current_sweep_dir.mkdir(parents=True, exist_ok=True)
 
-    for speed_index, cruise_speed in tqdm(enumerate(cruise_speeds), total=len(cruise_speeds), desc="Cruise Speeds"):
-        for acceleration_index, max_acceleration in tqdm(
-            enumerate(max_accelerations), total=len(max_accelerations), desc="Max Accelerations", leave=False
-        ):
-            current_sweep_dir = experiment_dir / f"LinePath/cs_{cruise_speed:g}_ma_{max_acceleration:g}"
-            current_sweep_dir.mkdir(parents=True, exist_ok=True)
-
-            simulation_logs, simulation_metrics, sim_params = run_linepath_sim(
-                q_init,
-                target_positions,
-                cruise_speed=cruise_speed,
-                max_acceleration=max_acceleration,
-                experiment_dir=current_sweep_dir,
-            )
-
-            report_rmse_and_failures(
-                target_positions, cruise_speed, max_acceleration, simulation_metrics, verbose=verbose
-            )
-
-            if generate_plots[speed_index, acceleration_index]:
-                plot_linepath(
-                    simulation_logs,
-                    simulation_metrics,
+                simulation_logs, simulation_metrics, sim_params = run_linepath_sim(
                     q_init,
-                    target_positions,
-                    sim_params,
-                    get_robot_parameters(load_model_and_data(MODEL_PATH)[0]),
+                    np.array([target_position]),
+                    cruise_speed=cruise_speed,
+                    max_acceleration=max_acceleration,
                     experiment_dir=current_sweep_dir,
                 )
+
+                report_rmse_and_failures(
+                    [target_position], cruise_speed, max_acceleration, simulation_metrics, verbose=verbose
+                )
+
+                if generate_plots[speed_index, acceleration_index]:
+                    plot_linepath(
+                        simulation_logs,
+                        simulation_metrics,
+                        q_init,
+                        np.array([target_position]),
+                        sim_params,
+                        get_robot_parameters(load_model_and_data(MODEL_PATH)[0]),
+                        experiment_dir=current_sweep_dir,
+                    )
 
 
 def circlepath_sweep(
@@ -105,7 +106,7 @@ def circlepath_sweep(
         for acceleration_index, max_acceleration in tqdm(
             enumerate(max_accelerations), total=len(max_accelerations), desc="Max Accelerations", leave=False
         ):
-            current_sweep_dir = experiment_dir / f"CirclePath/cs_{cruise_angular_speed:g}_ma_{max_acceleration:g}"
+            current_sweep_dir = experiment_dir / "CirclePath"
             current_sweep_dir.mkdir(parents=True, exist_ok=True)
 
             circular_path_obj = CirclePath(center=center, radius=radius, cruise_angular_speed=cruise_angular_speed)
@@ -154,7 +155,7 @@ def polygonpath_sweep(
         for acceleration_index, max_acceleration in tqdm(
             enumerate(max_accelerations), total=len(max_accelerations), desc="Max Accelerations", leave=False
         ):
-            current_sweep_dir = experiment_dir / f"PolygonPath/cs_{cruise_speed:g}_ma_{max_acceleration:g}"
+            current_sweep_dir = experiment_dir / "PolygonPath"
             current_sweep_dir.mkdir(parents=True, exist_ok=True)
 
             current_path = PolygonPath(
@@ -186,22 +187,6 @@ def polygonpath_sweep(
                     get_robot_parameters(load_model_and_data(MODEL_PATH)[0]),
                     experiment_dir=current_sweep_dir,
                 )
-
-
-# Todo: Need to think about saving results in a more structured way,
-# e.g. PolygonPath
-#       ├── config.json
-#       ├── sweep_config.json: store the parameters for the sweep (cruise speeds, max accelerations, etc.)
-#       ├── logs
-#       │   └── log_0.json
-#       │   └── log_1.json
-#       │   └── log_2.json
-#       │   └── log_3.json
-#       └── metrics
-#           └── metric_0.csv
-#           └── metric_1.csv
-#           └── metric_2.csv
-#           └── metric_3.csv
 
 
 def main(run_linepath_sweep=True, run_circlepath_sweep=True, run_polygonpath_sweep=True):
@@ -246,7 +231,7 @@ def main(run_linepath_sweep=True, run_circlepath_sweep=True, run_polygonpath_swe
         q_init = inverse_kinematics(pos=x_init, L1=1.0, L2=1.0)
 
         cruise_angular_speeds = np.linspace(1.0, 4.0, 4)
-        max_accelerations = np.array([15.0])
+        max_accelerations = np.array([10.0])
         generate_plot = np.zeros((len(cruise_angular_speeds), len(max_accelerations)))
 
         print("Running circle path sweep with the following parameters:")
@@ -275,13 +260,13 @@ def main(run_linepath_sweep=True, run_circlepath_sweep=True, run_polygonpath_swe
         polygon_path_obj = PolygonPath(
             vertices=polygon_vertices,
             desired_speed=1.0,
-            stop_at_vertices=False,
+            stop_at_vertices=True,
             stop_at_end=False,
         )
         q_init = inverse_kinematics(polygon_vertices[0], 1.0, 1.0)
 
         cruise_speeds = np.linspace(1.0, 4.0, 4)
-        max_accelerations = np.array([15.0])
+        max_accelerations = np.array([10.0])
         generate_plot = np.zeros((len(cruise_speeds), len(max_accelerations)))
 
         print("Running polygon path sweep with the following parameters:")

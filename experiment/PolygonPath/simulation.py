@@ -90,8 +90,8 @@ def run_experiment(
         log_dir.mkdir(parents=True, exist_ok=True)
         metrics_dir.mkdir(parents=True, exist_ok=True)
 
-        save_log(log_dir / "log_0.csv", simulation_log, sim_params)
-        save_metrics(metrics_dir / "metric_0.csv", simulation_metrics, sim_params)
+        save_log(log_dir, simulation_log, sim_params)
+        save_metrics(metrics_dir, simulation_metrics, sim_params)
     else:
         simulation_metrics = None
 

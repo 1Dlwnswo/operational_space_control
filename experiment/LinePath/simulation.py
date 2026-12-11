@@ -84,12 +84,9 @@ def run_experiment(
             log_dir.mkdir(parents=True, exist_ok=True)
             metrics_dir.mkdir(parents=True, exist_ok=True)
 
-            log_path = log_dir / f"log_{idx}.csv"
-            metrics_path = metrics_dir / f"metric_{idx}.csv"
-
-            save_log(log_path=log_path, simulation_log=sim_log, sim_params=sim_params)
+            save_log(log_dir=log_dir, simulation_log=sim_log, sim_params=sim_params)
             save_metrics(
-                metrics_path=metrics_path,
+                metrics_dir=metrics_dir,
                 simulation_metrics=simulation_metric,
                 sim_params=sim_params,
             )

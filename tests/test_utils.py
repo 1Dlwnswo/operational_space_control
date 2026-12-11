@@ -117,9 +117,9 @@ def test_save_log_and_read_log_round_trip(tmp_path):
             a_cmd=np.array([7.0, 8.0]),
         )
     ]
-    log_path = tmp_path / "raw_log.csv"
+    log_path = save_log(tmp_path, simulation_log, sim_params)
 
-    save_log(log_path, simulation_log, sim_params)
+    assert log_path == tmp_path / "log_0.csv"
     rows = read_log(log_path)
 
     assert rows == [
@@ -192,10 +192,11 @@ def test_save_metrics_and_read_metrics_round_trip(tmp_path):
         convergence_time=0.02,
         saturation_torque_ratio=0.25,
     )
-    metrics_path = tmp_path / "metrics.csv"
+    metrics_path = save_metrics(tmp_path, simulation_metric, sim_params)
+    second_metrics_path = save_metrics(tmp_path, simulation_metric, sim_params)
 
-    save_metrics(metrics_path, simulation_metric, sim_params)
-    save_metrics(metrics_path, simulation_metric, sim_params)
+    assert metrics_path == tmp_path / "metric_0.csv"
+    assert second_metrics_path == tmp_path / "metric_1.csv"
 
     with metrics_path.open("r", newline="", encoding="utf-8") as f:
         csv_rows = list(csv.reader(f))
@@ -222,23 +223,14 @@ def test_save_metrics_and_read_metrics_round_trip(tmp_path):
         ["0.01", "0.2", "0.4", "0.6"],
     ]
 
-    assert read_metrics(metrics_path) == [
-        {
-            "rmse": 0.15,
-            "convergence_time": 0.02,
-            "saturation_torque_ratio": 0.25,
-            "time": [0.0, 0.01],
-            "errors": [0.1, 0.2],
-            "distance_errors": [0.3, 0.4],
-            "manipulability": [0.5, 0.6],
-        },
-        {
-            "rmse": 0.15,
-            "convergence_time": 0.02,
-            "saturation_torque_ratio": 0.25,
-            "time": [0.0, 0.01],
-            "errors": [0.1, 0.2],
-            "distance_errors": [0.3, 0.4],
-            "manipulability": [0.5, 0.6],
-        },
-    ]
+    expected_metrics = {
+        "rmse": 0.15,
+        "convergence_time": 0.02,
+        "saturation_torque_ratio": 0.25,
+        "time": [0.0, 0.01],
+        "errors": [0.1, 0.2],
+        "distance_errors": [0.3, 0.4],
+        "manipulability": [0.5, 0.6],
+    }
+    assert read_metrics(metrics_path) == [expected_metrics]
+    assert read_metrics(second_metrics_path) == [expected_metrics]

@@ -15,7 +15,15 @@ from src.parameters import (
 )
 
 
-def save_log(log_path: Path, simulation_log: list, sim_params: SimulationParameters) -> Path:
+def save_log(log_dir: Path, simulation_log: list, sim_params: SimulationParameters) -> Path:
+
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_numbers = [
+        int(path.stem[4:])
+        for path in log_dir.glob("log_*.csv")
+        if path.stem[4:].isdigit()
+    ]
+    log_path = log_dir / f"log_{max(log_numbers, default=-1) + 1}.csv"
 
     if simulation_log[0].save_os == None:
         vector_fields = ("q", "qdot", "tau", "a_cmd")
@@ -43,8 +51,15 @@ def read_log(log_path: Path) -> List[Dict[str, Optional[float]]]:
         return [{key: float(value) if value else None for key, value in row.items()} for row in csv.DictReader(f)]
 
 
-def save_metrics(metrics_path: Path, simulation_metrics: list, sim_params: SimulationParameters) -> Path:
-    write_header = not metrics_path.exists() or metrics_path.stat().st_size == 0
+def save_metrics(metrics_dir: Path, simulation_metrics: list, sim_params: SimulationParameters) -> Path:
+    metrics_dir.mkdir(parents=True, exist_ok=True)
+    metric_numbers = [
+        int(path.stem[7:])
+        for path in metrics_dir.glob("metric_*.csv")
+        if path.stem[7:].isdigit()
+    ]
+    metrics_path = metrics_dir / f"metric_{max(metric_numbers, default=-1) + 1}.csv"
+
     attributes = vars(simulation_metrics)
     excluded_fields = {
         "simulation_logs",
@@ -70,8 +85,6 @@ def save_metrics(metrics_path: Path, simulation_metrics: list, sim_params: Simul
 
     with metrics_path.open("a", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        if not write_header:
-            writer.writerow([])
         for name, value in scalar_items:
             writer.writerow([name, value] + [""] * max(0, column_count - 2))
         writer.writerow(["time"] + [name for name, _ in array_items])
