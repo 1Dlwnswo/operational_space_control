@@ -32,7 +32,7 @@ def run_experiment(
     model, data = load_model_and_data(MODEL_PATH)
 
     sim_params = get_simulation_parameters(model)
-    sim_params.num_steps = int(20 / sim_params.dt)
+    sim_params.num_steps = int((5 * np.pi / circular_path_obj.cruise_angular_speed) / sim_params.dt)
 
     simulation_log = run_simulation(
         model,
